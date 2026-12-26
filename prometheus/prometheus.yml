@@ -60,7 +60,6 @@ scrape_configs:
         - http://qbittorrent:8081
         - http://grafana:3000
         - http://adguard:8082
-        - http://nextcloud:80
         - http://frigate:5000
         - http://comfyui-nvidia:8188
         - http://open-webui:8080

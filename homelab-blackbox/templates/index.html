@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Homelab Black Box</title>
+<style>
+  :root {
+    --base:#1e1e2e;--mantle:#181825;--crust:#11111b;
+    --surface0:#313244;--surface1:#45475a;--surface2:#585b70;
+    --text:#cdd6f4;--subtext0:#a6adc8;--subtext1:#bac2de;
+    --mauve:#cba6f7;--red:#f38ba8;--yellow:#f9e2af;
+    --green:#a6e3a1;--blue:#89b4fa;--teal:#94e2d5;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--base);color:var(--text);font-family:"Segoe UI",system-ui,sans-serif;min-height:100vh}
+  header{background:var(--mantle);border-bottom:1px solid var(--surface0);padding:1rem 1.5rem;position:sticky;top:0;z-index:100}
+  .header-top{display:flex;align-items:center;gap:1rem;margin-bottom:.75rem}
+  header h1{font-size:1.2rem;font-weight:700;color:var(--mauve);white-space:nowrap}
+  header h1 span{color:var(--subtext0);font-weight:400}
+  #search{flex:1;background:var(--surface0);border:1px solid var(--surface1);border-radius:8px;padding:.5rem 1rem;color:var(--text);font-size:.9rem;outline:none}
+  #search:focus{border-color:var(--mauve)}
+  #search::placeholder{color:var(--subtext0)}
+  .filters{display:flex;gap:.5rem;flex-wrap:wrap}
+  .filter-btn{background:var(--surface0);border:1px solid var(--surface1);border-radius:20px;padding:.3rem .85rem;font-size:.8rem;cursor:pointer;color:var(--subtext0);transition:all .15s}
+  .filter-btn:hover{border-color:var(--subtext0);color:var(--text)}
+  .filter-btn.active{color:var(--base);border-color:transparent}
+  .filter-btn[data-src=""].active{background:var(--mauve)}
+  .filter-btn[data-src="docker"].active{background:var(--blue)}
+  .filter-btn[data-src="sonarr"].active{background:var(--mauve)}
+  .filter-btn[data-src="radarr"].active{background:var(--green)}
+  .filter-btn[data-src="frigate"].active{background:var(--teal)}
+  .filter-btn[data-src="alert"].active{background:var(--red)}
+  .filter-btn[data-src="whisper"].active{background:var(--yellow);color:#1e1e2e}
+  .badge{background:var(--surface1);border-radius:10px;padding:1px 6px;font-size:.7rem;margin-left:4px}
+  .container{max-width:900px;margin:0 auto;padding:1.5rem}
+  .stats{display:flex;gap:1rem;margin-bottom:1.5rem;flex-wrap:wrap}
+  .stat{background:var(--surface0);border-radius:8px;padding:.5rem 1rem;font-size:.8rem;color:var(--subtext0)}
+  .stat strong{color:var(--text)}
+  #timeline{display:flex;flex-direction:column;gap:.5rem}
+  .day-header{color:var(--subtext0);font-size:.8rem;font-weight:600;text-transform:uppercase;letter-spacing:.05em;padding:.5rem 0 .25rem;border-bottom:1px solid var(--surface0);margin-top:.5rem}
+  .event{background:var(--surface0);border-radius:8px;padding:.75rem 1rem;display:grid;grid-template-columns:4px 32px 1fr auto;gap:.6rem;align-items:start;cursor:pointer;transition:background .15s;border:1px solid transparent}
+  .event:hover{background:var(--surface1)}
+  .event.expanded{border-color:var(--surface2)}
+  .indicator{border-radius:2px;align-self:stretch;min-height:24px}
+  .src-docker .indicator{background:var(--blue)}
+  .src-sonarr .indicator{background:var(--mauve)}
+  .src-radarr .indicator{background:var(--green)}
+  .src-frigate .indicator{background:var(--teal)}
+  .src-alert .indicator{background:var(--red)}
+  .src-whisper .indicator{background:var(--yellow)}
+  .icon{font-size:1.1rem;padding-top:1px}
+  .body{min-width:0}
+  .title{font-size:.9rem;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta{font-size:.75rem;color:var(--subtext0);margin-top:2px}
+  .src-badge{display:inline-block;border-radius:4px;padding:1px 6px;font-size:.7rem;font-weight:600;margin-right:.4rem}
+  .src-docker .src-badge{background:rgba(137,180,250,.15);color:var(--blue)}
+  .src-sonarr .src-badge{background:rgba(203,166,247,.15);color:var(--mauve)}
+  .src-radarr .src-badge{background:rgba(166,227,161,.15);color:var(--green)}
+  .src-frigate .src-badge{background:rgba(148,226,213,.15);color:var(--teal)}
+  .src-alert .src-badge{background:rgba(243,139,168,.15);color:var(--red)}
+  .src-whisper .src-badge{background:rgba(249,226,175,.15);color:var(--yellow)}
+  .level-error .title{color:var(--red)}
+  .level-warning .title{color:var(--yellow)}
+  .time{font-size:.75rem;color:var(--subtext0);white-space:nowrap;padding-top:2px}
+  .detail-row{display:none;grid-column:2/-1;font-size:.8rem;color:var(--subtext0);border-top:1px solid var(--surface1);margin-top:.5rem;padding-top:.5rem}
+  .event.expanded .detail-row{display:block}
+  .detail-text{margin-bottom:.4rem}
+  .raw{background:var(--crust);border-radius:6px;padding:.5rem;font-family:monospace;font-size:.73rem;overflow-x:auto;white-space:pre-wrap;word-break:break-all;max-height:200px;overflow-y:auto;color:var(--subtext1)}
+  .empty{text-align:center;padding:4rem 2rem;color:var(--subtext0)}
+  .empty h3{font-size:1.1rem;margin-bottom:.5rem;color:var(--subtext1)}
+  .loading{text-align:center;padding:3rem;color:var(--subtext0)}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  .spinner{display:inline-block;width:24px;height:24px;border:2px solid var(--surface1);border-top-color:var(--mauve);border-radius:50%;animation:spin .7s linear infinite;margin-bottom:.5rem}
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:var(--crust)}
+  ::-webkit-scrollbar-thumb{background:var(--surface1);border-radius:3px}
+</style>
+</head>
+<body>
+<header>
+  <div class="header-top">
+    <h1>&#x2B1B; Black Box <span>/ homelab events</span></h1>
+    <input id="search" type="text" placeholder="Search or ask naturally: errors last night, what downloaded today">
+  </div>
+  <div class="filters">
+    <button class="filter-btn active" data-src="">All</button>
+    <button class="filter-btn" data-src="docker">&#x1F433; Docker</button>
+    <button class="filter-btn" data-src="sonarr">&#x1F4FA; Sonarr</button>
+    <button class="filter-btn" data-src="radarr">&#x1F3AC; Radarr</button>
+    <button class="filter-btn" data-src="frigate">&#x1F4F7; Frigate</button>
+    <button class="filter-btn" data-src="alert">&#x1F6A8; Alerts</button>
+    <button class="filter-btn" data-src="whisper">&#x1F50A; Audio</button>
+  </div>
+</header>
+<div class="container">
+  <div class="stats" id="stats"></div>
+  <div id="timeline"><div class="loading"><div class="spinner"></div><br>Loading events...</div></div>
+</div>
+<script>
+const ICONS = {docker:"&#x1F433;",sonarr:"&#x1F4FA;",radarr:"&#x1F3AC;",frigate:"&#x1F4F7;",alert:"&#x1F6A8;",whisper:"&#x1F50A;"};
+let currentSrc="",currentQ="",refreshTimer,searchTimer;
+
+function dayLabel(ts){
+  const d=new Date(ts*1000),today=new Date();
+  today.setHours(0,0,0,0);
+  const yesterday=new Date(today);yesterday.setDate(today.getDate()-1);
+  if(d>=today)return"Today";
+  if(d>=yesterday)return"Yesterday";
+  return d.toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"short"});
+}
+
+function esc(s){return String(s||"").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");}
+
+function renderEvent(ev){
+  let raw="";
+  try{raw=ev.raw?JSON.stringify(JSON.parse(ev.raw),null,2):"";}catch(e){}
+  const detail=ev.detail||"";
+  const t=new Date(ev.timestamp*1000).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"});
+  const day=dayLabel(ev.timestamp);
+  const expandable=detail||raw;
+  return {day,html:`
+<div class="event src-${ev.source} level-${ev.level}" data-id="${ev.id}">
+  <div class="indicator"></div>
+  <div class="icon">${ICONS[ev.source]||"&#x1F4CC;"}</div>
+  <div class="body">
+    <div class="title">${esc(ev.title)}</div>
+    <div class="meta"><span class="src-badge">${ev.source}</span>${ev.service&&ev.service!==ev.source?esc(ev.service)+" &middot; ":""}${esc(detail)}</div>
+    ${expandable?`<div class="detail-row">${detail?`<div class="detail-text">${esc(detail)}</div>`:""}${raw?`<div class="raw">${esc(raw)}</div>`:""}</div>`:""}
+  </div>
+  <div class="time">${t}</div>
+</div>`};
+}
+
+async function loadEvents(){
+  const tl=document.getElementById("timeline");
+  try{
+    const url=currentQ
+      ?`/api/search?q=${encodeURIComponent(currentQ)}&limit=200`
+      :`/api/timeline?limit=200${currentSrc?"&source="+currentSrc:""}`;
+    const events=await fetch(url).then(r=>r.json());
+    if(!events.length){
+      tl.innerHTML=`<div class="empty"><h3>No events found</h3><p>${currentQ?"Try a different search":"No events collected yet"}</p></div>`;
+      return;
+    }
+    let html="",lastDay="";
+    for(const ev of events){
+      const {day,html:h}=renderEvent(ev);
+      if(day!==lastDay){html+=`<div class="day-header">${day}</div>`;lastDay=day;}
+      html+=h;
+    }
+    tl.innerHTML=html;
+    tl.querySelectorAll(".event").forEach(el=>el.addEventListener("click",()=>el.classList.toggle("expanded")));
+  }catch(e){
+    tl.innerHTML=`<div class="empty"><h3>Error</h3><p>${e.message}</p></div>`;
+  }
+}
+
+async function loadCounts(){
+  try{
+    const counts=await fetch("/api/counts").then(r=>r.json());
+    const total=Object.values(counts).reduce((a,b)=>a+b,0);
+    document.getElementById("stats").innerHTML=
+      `<div class="stat"><strong>${total}</strong> total events</div>`
+      +Object.entries(counts).map(([s,n])=>`<div class="stat">${ICONS[s]||""} <strong>${n}</strong> ${s}</div>`).join("");
+    document.querySelectorAll(".filter-btn").forEach(btn=>{
+      btn.querySelector(".badge")?.remove();
+      const n=btn.dataset.src?counts[btn.dataset.src]:total;
+      if(n)btn.insertAdjacentHTML("beforeend",`<span class="badge">${n}</span>`);
+    });
+  }catch(e){}
+}
+
+document.querySelectorAll(".filter-btn").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+    document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));
+    btn.classList.add("active");
+    currentSrc=btn.dataset.src;currentQ="";
+    document.getElementById("search").value="";
+    loadEvents();
+  });
+});
+
+document.getElementById("search").addEventListener("input",e=>{
+  clearTimeout(searchTimer);
+  searchTimer=setTimeout(()=>{
+    currentQ=e.target.value.trim();
+    if(currentQ){document.querySelectorAll(".filter-btn").forEach(b=>b.classList.remove("active"));currentSrc="";}
+    loadEvents();
+  },400);
+});
+
+function scheduleRefresh(){
+  clearTimeout(refreshTimer);
+  refreshTimer=setTimeout(()=>{loadEvents();loadCounts();scheduleRefresh();},30000);
+}
+loadEvents();loadCounts();scheduleRefresh();
+</script>
+</body>
+</html>

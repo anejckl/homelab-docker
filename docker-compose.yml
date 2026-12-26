@@ -62,7 +62,7 @@ services:
     command:
       - "--config.file=/etc/prometheus/prometheus.yml"
       - "--storage.tsdb.path=/prometheus"
-      - "--storage.tsdb.retention.time=90d"
+      - "--storage.tsdb.retention.time=30d"
       - "--web.enable-lifecycle"
     ports:
       - "9090:9090"
@@ -149,7 +149,6 @@ services:
     volumes:
       - grafana-data:/var/lib/grafana
       - ./grafana-catppuccin.css:/usr/share/grafana/public/catppuccin.css:ro
-      - ./grafana-index.html:/usr/share/grafana/public/views/index.html:ro
     environment:
       - GF_SECURITY_ADMIN_PASSWORD=change-me
 
@@ -186,16 +185,6 @@ services:
       - /mnt/media/frigate/config:/config
       - /mnt/media/frigate/storage:/media/frigate
     shm_size: "512mb"
-
-  nextcloud:
-    image: nextcloud:latest
-    restart: unless-stopped
-    ports:
-      - "8080:80"
-    volumes:
-      - /mnt/media/nextcloud:/var/www/html
-    environment:
-      - NEXTCLOUD_TRUSTED_DOMAINS=100.99.62.65
 
   jellyfin:
     image: jellyfin/jellyfin:latest
@@ -252,8 +241,6 @@ services:
     volumes:
       - radarr-config:/config
       - /mnt/media:/media
-      - ./arr-catppuccin.css:/app/radarr/bin/UI/Content/catppuccin.css:ro
-      - ./radarr-index.html:/app/radarr/bin/UI/index.html:ro
 
   sonarr:
     image: lscr.io/linuxserver/sonarr:latest
@@ -266,8 +253,6 @@ services:
     volumes:
       - sonarr-config:/config
       - /mnt/media:/media
-      - ./arr-catppuccin.css:/app/sonarr/bin/UI/Content/catppuccin.css:ro
-      - ./sonarr-index.html:/app/sonarr/bin/UI/index.html:ro
 
   prowlarr:
     image: lscr.io/linuxserver/prowlarr:latest
@@ -279,8 +264,37 @@ services:
       - "9696:9696"
     volumes:
       - prowlarr-config:/config
-      - ./arr-catppuccin.css:/app/prowlarr/bin/UI/Content/catppuccin.css:ro
-      - ./prowlarr-index.html:/app/prowlarr/bin/UI/index.html:ro
+
+  recyclarr:
+    image: ghcr.io/recyclarr/recyclarr:8
+    restart: unless-stopped
+    user: 1000:1000
+    environment:
+      - TZ=Europe/Ljubljana
+      - CRON_SCHEDULE=@daily
+    volumes:
+      - ./recyclarr/config:/config
+
+  flaresolverr:
+    image: ghcr.io/flaresolverr/flaresolverr:latest
+    restart: unless-stopped
+    environment:
+      - LOG_LEVEL=info
+      - TZ=Europe/Ljubljana
+      - DOCKER_API_VERSION=1.41
+    ports:
+      - "8191:8191"
+
+  jellyseerr:
+    image: seerr/seerr:latest
+    restart: unless-stopped
+    environment:
+      - TZ=Europe/Ljubljana
+      - DOCKER_API_VERSION=1.41
+    ports:
+      - "5056:5055"
+    volumes:
+      - jellyseerr-config:/app/config
 
   comfyui:
     image: mmartial/comfyui-nvidia-docker:latest
@@ -354,7 +368,7 @@ services:
       - redmine-ai-data:/data
 
   forgejo:
-    image: codeberg.org/forgejo/forgejo:10
+    image: codeberg.org/forgejo/forgejo:17
     restart: unless-stopped
     ports:
       - "3004:3000"
@@ -404,19 +418,19 @@ services:
     command: python3 /app/process_clips.py
 
   watchtower:
-    image: containrrr/watchtower:1.7.1
+    image: containrrr/watchtower:latest
     restart: unless-stopped
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      - WATCHTOWER_SCHEDULE=0 0 3 * * *
+      - WATCHTOWER_SCHEDULE=0 */2 * * * *
       - WATCHTOWER_CLEANUP=true
       - WATCHTOWER_ROLLING_RESTART=true
       - TZ=Europe/Ljubljana
-      - FATHOM_USER=admin
-      - FATHOM_PASSWORD=change-me
-      - FATHOM_SECRET=change-me
       - DOCKER_API_VERSION=1.41
+      - WATCHTOWER_NOTIFICATION_URL=change-me
+      - WATCHTOWER_NOTIFICATIONS_HOSTNAME=docker-vm
+      - WATCHTOWER_NOTIFICATION_REPORT=true
 
   fathom:
     build: ./fathom
@@ -430,6 +444,7 @@ services:
       - RATE_LIMIT=120
       - FATHOM_READ_TOKEN=${FATHOM_READ_TOKEN}
       - TZ=Europe/Ljubljana
+      - DOCKER_API_VERSION=1.41
       - FATHOM_USER=admin
       - FATHOM_PASSWORD=change-me
       - FATHOM_SECRET=change-me
@@ -448,6 +463,15 @@ services:
       - caddy-data:/data
     depends_on:
       - frigate
+
+
+  homelab-api:
+    build: ./homelab-api
+    container_name: docker-homelab-api-1
+    restart: unless-stopped
+    network_mode: host
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
 
 volumes:
   jellyfin-config:
@@ -473,4 +497,5 @@ volumes:
   whisper-models:
   whisper-db:
   fathom-data:
+  jellyseerr-config:
   caddy-data:

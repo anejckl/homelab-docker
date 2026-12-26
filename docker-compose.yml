@@ -160,10 +160,11 @@ services:
     volumes:
       - /proc:/host/proc:ro
       - /sys:/host/sys:ro
-      - /:/rootfs:ro
+      - /:/rootfs:ro,rslave
     command:
       - '--path.procfs=/host/proc'
       - '--path.sysfs=/host/sys'
+      - '--path.rootfs=/rootfs'
   frigate:
     image: ghcr.io/blakeblackshear/frigate:stable-tensorrt
     runtime: nvidia

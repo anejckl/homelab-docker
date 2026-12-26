@@ -423,7 +423,7 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
     environment:
-      - WATCHTOWER_SCHEDULE=0 */2 * * * *
+      - WATCHTOWER_SCHEDULE=0 0 5 * * *
       - WATCHTOWER_CLEANUP=true
       - WATCHTOWER_ROLLING_RESTART=true
       - TZ=Europe/Ljubljana
@@ -468,6 +468,8 @@ services:
   homelab-api:
     build: ./homelab-api
     container_name: docker-homelab-api-1
+    environment:
+      - HOMELAB_API_TOKEN=${HOMELAB_API_TOKEN}
     restart: unless-stopped
     network_mode: host
     volumes:

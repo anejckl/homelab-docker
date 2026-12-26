@@ -1,4 +1,7 @@
-from fastapi import FastAPI, HTTPException
+import os
+import secrets
+
+from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 import docker
 import httpx
@@ -9,6 +12,14 @@ app.add_middleware(CORSMiddleware, allow_origins=["*"], allow_methods=["*"], all
 
 client = docker.from_env()
 PROMETHEUS = "http://localhost:9090"
+TOKEN = os.environ.get("HOMELAB_API_TOKEN", "")
+
+
+def require_token(authorization: str = Header("")):
+    """No token configured means nobody gets in, not everybody."""
+    if not TOKEN or not secrets.compare_digest(authorization.encode(), f"Bearer {TOKEN}".encode()):
+        raise HTTPException(status_code=401, detail="missing or wrong token")
+
 
 async def prom_query(query: str):
     async with httpx.AsyncClient(timeout=3) as h:
@@ -23,7 +34,7 @@ async def prom_query(query: str):
 def health():
     return {"ok": True}
 
-@app.get("/containers")
+@app.get("/containers", dependencies=[Depends(require_token)])
 def list_containers():
     containers = client.containers.list(all=True)
     return [
@@ -35,7 +46,7 @@ def list_containers():
         for c in sorted(containers, key=lambda x: x.name)
     ]
 
-@app.post("/containers/{name}/restart")
+@app.post("/containers/{name}/restart", dependencies=[Depends(require_token)])
 def restart_container(name: str):
     try:
         c = client.containers.get(name)
@@ -46,7 +57,7 @@ def restart_container(name: str):
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
-@app.get("/stats")
+@app.get("/stats", dependencies=[Depends(require_token)])
 async def stats():
     cpu = await prom_query('100 - (avg(rate(node_cpu_seconds_total{mode="idle"}[1m])) * 100)')
     ram_used = await prom_query('(node_memory_MemTotal_bytes - node_memory_MemAvailable_bytes) / 1073741824')

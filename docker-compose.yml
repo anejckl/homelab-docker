@@ -11,8 +11,12 @@ services:
       - OLLAMA_MAX_LOADED_MODELS=1
     ports:
       - "11434:11434"
+    labels:
+      # updates can force a ~2 min CUDA recompile on first use: update by hand
+      - com.centurylinklabs.watchtower.enable=false
     volumes:
       - ollama-data:/root/.ollama
+      - ollama-nv-cache:/root/.nv
     deploy:
       resources:
         reservations:
@@ -423,7 +427,8 @@ services:
       - OLLAMA_URL=http://ollama:11434
       - OLLAMA_MODEL=llama3.2:latest
       - RETENTION_DAYS=30
-      - RATE_LIMIT=20
+      - RATE_LIMIT=120
+      - FATHOM_READ_TOKEN=${FATHOM_READ_TOKEN}
       - TZ=Europe/Ljubljana
       - FATHOM_USER=admin
       - FATHOM_PASSWORD=change-me
@@ -457,6 +462,7 @@ volumes:
   adguard-work:
   adguard-conf:
   ollama-data:
+  ollama-nv-cache:
   open-webui-data:
   ntfy-data:
   alertmanager-data:

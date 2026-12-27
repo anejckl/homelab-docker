@@ -150,7 +150,7 @@ services:
       - grafana-data:/var/lib/grafana
       - ./grafana-catppuccin.css:/usr/share/grafana/public/catppuccin.css:ro
     environment:
-      - GF_SECURITY_ADMIN_PASSWORD=change-me
+      - GF_SECURITY_ADMIN_PASSWORD=${GRAFANA_ADMIN_PASSWORD}
 
   node-exporter:
     image: prom/node-exporter:latest
@@ -331,7 +331,7 @@ services:
     environment:
       - POSTGRES_DB=redmine
       - POSTGRES_USER=redmine
-      - POSTGRES_PASSWORD=change-me
+      - POSTGRES_PASSWORD=${REDMINE_DB_PASSWORD}
     volumes:
       - redmine-db-data:/var/lib/postgresql/data
 
@@ -344,8 +344,8 @@ services:
       - REDMINE_DB_POSTGRES=redmine-db
       - REDMINE_DB_DATABASE=redmine
       - REDMINE_DB_USERNAME=redmine
-      - REDMINE_DB_PASSWORD=change-me
-      - REDMINE_SECRET_KEY_BASE=change-me
+      - REDMINE_DB_PASSWORD=${REDMINE_DB_PASSWORD}
+      - REDMINE_SECRET_KEY_BASE=${REDMINE_SECRET_KEY_BASE}
       - REDMINE_PLUGINS_MIGRATE=1
     ports:
       - "3003:3000"
@@ -360,7 +360,7 @@ services:
       - redmine
     environment:
       - REDMINE_URL=http://redmine:3000
-      - REDMINE_API_KEY=change-me
+      - REDMINE_API_KEY=${REDMINE_API_KEY}
       - OLLAMA_URL=http://ollama:11434/api/chat
       - RM_MODEL=qwen2.5:7b
     ports:
@@ -429,7 +429,7 @@ services:
       - WATCHTOWER_ROLLING_RESTART=true
       - TZ=Europe/Ljubljana
       - DOCKER_API_VERSION=1.41
-      - WATCHTOWER_NOTIFICATION_URL=change-me
+      - WATCHTOWER_NOTIFICATION_URL=${WATCHTOWER_NOTIFICATION_URL}
       - WATCHTOWER_NOTIFICATIONS_HOSTNAME=docker-vm
       - WATCHTOWER_NOTIFICATION_REPORT=true
 
@@ -446,9 +446,9 @@ services:
       - FATHOM_READ_TOKEN=${FATHOM_READ_TOKEN}
       - TZ=Europe/Ljubljana
       - DOCKER_API_VERSION=1.41
-      - FATHOM_USER=admin
-      - FATHOM_PASSWORD=change-me
-      - FATHOM_SECRET=change-me
+      - FATHOM_USER=${FATHOM_USER}
+      - FATHOM_PASSWORD=${FATHOM_PASSWORD}
+      - FATHOM_SECRET=${FATHOM_SECRET}
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock:ro
       - fathom-data:/data

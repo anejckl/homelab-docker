@@ -15,3 +15,6 @@ comfyui/run/
 recyclarr/config/logs/
 recyclarr/config/resources/
 recyclarr/config/state/
+# examples hold placeholders only
+!*.example
+!*.example.yml

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Seed a fresh Redmine with realistic demo data (projects, users, issues, wiki).
 
-Usage: REDMINE_URL=http://100.99.62.65:3003 REDMINE_API_KEY=... python3 seed_demo.py
+Usage: REDMINE_URL=http://100.99.62.65:3003 REDMINE_API_KEY=... DEMO_PASSWORD=... python3 seed_demo.py
 Idempotence: NOT idempotent - run once against a fresh Redmine.
 """
 import os
@@ -10,6 +10,7 @@ import requests
 
 BASE = os.environ.get("REDMINE_URL", "http://100.99.62.65:3003").rstrip("/")
 KEY = os.environ["REDMINE_API_KEY"]
+DEMO_PASSWORD = os.environ["DEMO_PASSWORD"]  # for the demo users it creates
 H = {"X-Redmine-API-Key": KEY, "Content-Type": "application/json"}
 
 
@@ -41,7 +42,7 @@ for login, first, last, mail in USERS:
         continue
     u = api("POST", "/users.json", {"user": {
         "login": login, "firstname": first, "lastname": last,
-        "mail": mail, "password": "change-me", "must_change_passwd": False}})
+        "mail": mail, "password": DEMO_PASSWORD, "must_change_passwd": False}})
     user_ids[login] = u["user"]["id"]
 print("users:", user_ids)
 

@@ -21,6 +21,16 @@ groups:
         for: 10m
         labels: {severity: critical}
         annotations: {summary: "docker-vm root filesystem is {{ $value | printf \"%.1f\" }}% full"}
+      - alert: NodeMediaDiskWarning
+        expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/mnt/media"} / node_filesystem_size_bytes{mountpoint="/mnt/media"}) >= 75
+        for: 10m
+        labels: {severity: warning}
+        annotations: {summary: "docker-vm media disk is {{ $value | printf \"%.1f\" }}% full"}
+      - alert: NodeMediaDiskCritical
+        expr: 100 * (1 - node_filesystem_avail_bytes{mountpoint="/mnt/media"} / node_filesystem_size_bytes{mountpoint="/mnt/media"}) >= 90
+        for: 10m
+        labels: {severity: critical}
+        annotations: {summary: "docker-vm media disk is {{ $value | printf \"%.1f\" }}% full"}
 
   - name: homelab-availability
     rules:

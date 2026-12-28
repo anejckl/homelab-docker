@@ -476,6 +476,26 @@ services:
     volumes:
       - /var/run/docker.sock:/var/run/docker.sock
 
+  gpu-fan:
+    build: ./gpu-fan
+    restart: unless-stopped
+    runtime: nvidia
+    init: true
+    network_mode: none
+    read_only: true
+    tmpfs:
+      - /tmp
+    # the driver lets only an administrator set fan speeds
+    cap_drop: [ALL]
+    cap_add: [SYS_ADMIN]
+    security_opt: ["no-new-privileges:true"]
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=utility
+    labels:
+      # built here, there is nothing to update
+      - com.centurylinklabs.watchtower.enable=false
+
 volumes:
   jellyfin-config:
   qbit-config:

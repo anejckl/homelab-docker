@@ -65,6 +65,8 @@ scrape_configs:
         - http://open-webui:8080
         - http://192.168.1.1
         - http://100.78.87.63:3001
+        # Cloudflare blocks the Hetzner server, so Uptime Kuma cannot watch this one
+        - https://apartment.anej.dev/healthz
     relabel_configs:
       - source_labels: [__address__]
         target_label: __param_target
